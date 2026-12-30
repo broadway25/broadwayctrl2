@@ -6,11 +6,15 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=pi
-WorkingDirectory=/opt/lync6/controller
+# Deploy location: git clone of broadway25/broadwayctrl2 at ~/lync6.
+WorkingDirectory=/home/pi/lync6/controller
 # dialout group is required for /dev/ttyUSB* serial access.
 SupplementaryGroups=dialout
-EnvironmentFile=-/opt/lync6/controller/.env
-ExecStart=/opt/lync6/controller/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 5000
+# Serial port (matches the config default; set here so it's explicit).
+Environment=LYNC6_SERIAL_PORT=/dev/ttyUSB0
+# Optional extra overrides (e.g. LYNC6_KASA_HOST=...) in this file; '-' => ok if absent.
+EnvironmentFile=-/home/pi/lync6/controller/.env
+ExecStart=/home/pi/lync6/controller/.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 Restart=on-failure
 RestartSec=3
 
