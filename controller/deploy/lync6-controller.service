@@ -1,0 +1,18 @@
+[Unit]
+Description=HTD Lync 6 Controller (FastAPI + RS232)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/opt/lync6/controller
+# dialout group is required for /dev/ttyUSB* serial access.
+SupplementaryGroups=dialout
+EnvironmentFile=-/opt/lync6/controller/.env
+ExecStart=/opt/lync6/controller/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 5000
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

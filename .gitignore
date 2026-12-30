@@ -1,0 +1,22 @@
+# Local agent/editor settings
+.claude/
+.idea/
+.vscode/
+.DS_Store
+
+# Python
+**/.venv/
+**/__pycache__/
+*.pyc
+*.sqlite
+**/.env
+.pytest_cache/
+*.egg-info/
+
+# Flutter (generated platform folders — recreate with `flutter create .`)
+app_flutter/.dart_tool/
+app_flutter/build/
+app_flutter/android/
+app_flutter/ios/
+app_flutter/pubspec.lock
+.mcp.json

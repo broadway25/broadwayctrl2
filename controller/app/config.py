@@ -1,0 +1,83 @@
+"""Runtime configuration (env-driven via pydantic-settings).
+
+Replaces the old ``broadwayctrl.properties`` + the UI's hardcoded zone list.
+Values can be overridden with environment variables (prefix ``LYNC6_``) or a
+``.env`` file next to the service.
+"""
+
+from __future__ import annotations
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class ZoneConfig(BaseSettings):
+    id: str
+    name: str
+
+
+# Default zone names (from the old Angular UI's hardcoded list).
+DEFAULT_ZONE_NAMES: dict[str, str] = {
+    "1": "Living",
+    "2": "Dining",
+    "3": "Office",
+    "4": "Master",
+    "5": "Smriti",
+    "6": "Kavya",
+}
+
+# Default input/source names (from the old UI).
+DEFAULT_INPUT_NAMES: dict[str, str] = {
+    "1": "Living",
+    "2": "Dining",
+    "3": "Office",
+    "4": "Master",
+    "5": "Smriti",
+    "6": "Kavya",
+    "7": "Chromecast",
+    "12": "MP3",
+}
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="LYNC6_", env_file=".env", extra="ignore"
+    )
+
+    # --- HTTP server ---
+    host: str = "0.0.0.0"
+    port: int = 5000
+
+    # --- Serial / HTD ---
+    serial_port: str = "/dev/ttyUSB0"
+    serial_baud: int = 38400
+    # Seconds between automatic full status polls.
+    poll_interval: float = 30.0
+    # Mock serial (no hardware) for development on a laptop.
+    serial_mock: bool = False
+
+    # --- State store ---
+    db_path: str = "lync6.sqlite"
+
+    # --- Music ---
+    # Which HTD input the Pi audio-out is physically wired to.
+    music_input_id: str = "12"
+    mpd_host: str = "127.0.0.1"
+    mpd_port: int = 6600
+
+    # --- Power (TP-Link Kasa) ---
+    kasa_host: str | None = None  # e.g. "192.168.1.50"; None disables power control
+    # Minimum seconds the switch must stay in a state before it may change again.
+    power_min_on_seconds: int = 60
+    power_min_off_seconds: int = 60
+    # Send an HTD power-off command before cutting mains.
+    power_graceful_shutdown: bool = True
+
+    # Display names (JSON string overrides accepted via env).
+    zone_names: dict[str, str] = Field(default_factory=lambda: dict(DEFAULT_ZONE_NAMES))
+    input_names: dict[str, str] = Field(
+        default_factory=lambda: dict(DEFAULT_INPUT_NAMES)
+    )
+
+
+settings = Settings()
