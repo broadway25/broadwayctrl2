@@ -10,8 +10,9 @@ User=pi
 WorkingDirectory=/home/pi/lync6/controller
 # dialout group is required for /dev/ttyUSB* serial access.
 SupplementaryGroups=dialout
-# Serial port (matches the config default; set here so it's explicit).
+# Serial port + Kasa switch (match the config defaults; set here so they're explicit).
 Environment=LYNC6_SERIAL_PORT=/dev/ttyUSB0
+Environment=LYNC6_KASA_HOST=10.101.9.102
 # Optional extra overrides (e.g. LYNC6_KASA_HOST=...) in this file; '-' => ok if absent.
 EnvironmentFile=-/home/pi/lync6/controller/.env
 ExecStart=/home/pi/lync6/controller/.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000

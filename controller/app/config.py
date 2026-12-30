@@ -66,7 +66,9 @@ class Settings(BaseSettings):
     mpd_port: int = 6600
 
     # --- Power (TP-Link Kasa) ---
-    kasa_host: str | None = None  # e.g. "192.168.1.50"; None disables power control
+    # TP-Link Kasa mains switch for the amp. Confirmed unit on the home LAN;
+    # override via LYNC6_KASA_HOST or .env. Set to None/empty to disable power control.
+    kasa_host: str | None = "10.101.9.102"
     # Minimum seconds the switch must stay in a state before it may change again.
     power_min_on_seconds: int = 60
     power_min_off_seconds: int = 60
