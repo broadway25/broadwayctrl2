@@ -30,14 +30,34 @@ class ZonesScreen extends ConsumerWidget {
   }
 }
 
-class _ZoneCard extends ConsumerWidget {
+class _ZoneCard extends ConsumerStatefulWidget {
   const _ZoneCard({required this.zone, required this.inputs});
   final ZoneState zone;
   final Map<String, dynamic> inputs;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ZoneCard> createState() => _ZoneCardState();
+}
+
+class _ZoneCardState extends ConsumerState<_ZoneCard> {
+  // While dragging, hold the thumb position locally so it follows the finger
+  // (Slider is a controlled widget — without this it snaps back). Released once
+  // live feedback reports the new volume.
+  double? _dragVolume;
+
+  @override
+  void didUpdateWidget(covariant _ZoneCard old) {
+    super.didUpdateWidget(old);
+    if (widget.zone.volume != old.zone.volume) _dragVolume = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final zone = widget.zone;
+    final inputs = widget.inputs;
     final api = ref.read(apiProvider);
+    final vol =
+        (_dragVolume ?? (zone.volume ?? 0).toDouble()).clamp(0.0, 60.0).toDouble();
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -86,16 +106,14 @@ class _ZoneCard extends ConsumerWidget {
                     min: 0,
                     max: 60,
                     divisions: 60,
-                    value: (zone.volume ?? 0).toDouble().clamp(0, 60),
-                    label: '${zone.volume ?? 0}',
-                    onChanged: (_) {}, // live preview handled on release
-                    onChangeEnd: (v) {
-                      final level = v.round().clamp(1, 60);
-                      api.setVolume(zone.zoneId, level);
-                    },
+                    value: vol,
+                    label: '${vol.round()}',
+                    onChanged: (v) => setState(() => _dragVolume = v),
+                    onChangeEnd: (v) =>
+                        api.setVolume(zone.zoneId, v.round().clamp(1, 60)),
                   ),
                 ),
-                SizedBox(width: 28, child: Text('${zone.volume ?? 0}')),
+                SizedBox(width: 28, child: Text('${vol.round()}')),
               ],
             ),
           ],
