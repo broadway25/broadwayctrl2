@@ -13,10 +13,11 @@
 .pytest_cache/
 *.egg-info/
 
-# Flutter (generated platform folders — recreate with `flutter create .`)
+# Flutter (android/ IS committed — carries the cleartext-HTTP manifest fix;
+# machine/secret files inside excluded by app_flutter/android/.gitignore.
+# Other platform folders recreate with `flutter create .`)
 app_flutter/.dart_tool/
 app_flutter/build/
-app_flutter/android/
 app_flutter/ios/
 app_flutter/pubspec.lock
 .mcp.json

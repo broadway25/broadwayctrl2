@@ -5,8 +5,11 @@ build/
 .flutter-plugins
 .flutter-plugins-dependencies
 pubspec.lock
-# Generated platform folders (recreate with `flutter create .`)
-android/
+# android/ IS committed (carries the cleartext-HTTP manifest fix). Machine-specific
+# and sensitive files inside it are excluded by android/.gitignore (local.properties,
+# .gradle, gradlew, keystores). Kotlin build cache:
+.kotlin/
+# Other platform folders are still regenerated with `flutter create .`
 ios/
 linux/
 macos/
