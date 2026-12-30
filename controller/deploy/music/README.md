@@ -1,36 +1,98 @@
 # Music source services (Phase 3)
 
-Three services run on the Pi; their audio output is mixed to the Pi's audio-out,
-which is physically wired to **one dedicated HTD input** (set `LYNC6_MUSIC_INPUT_ID`,
+Three services run on the Pi; their audio-out goes to the Pi's **3.5mm analog
+jack**, which is physically wired to **one dedicated HTD input** (`LYNC6_MUSIC_INPUT_ID`,
 default `12` = the old "MP3" input). The controller only *routes* zones to that
-input and controls the local library (MPD); Spotify/AirPlay are driven by their
-native senders.
+input and controls the **local library (MPD)**; Spotify/AirPlay are driven by their
+native sender apps — we just surface now-playing + which source is active.
 
-## 1. Spotify Connect — raspotify (librespot)
+Run everything below on the Pi (`ssh pi@RASP-SER01.local`). Files referenced live
+in this folder (`~/lync6/controller/deploy/music/` after `git pull`).
+
+---
+
+## 0. Audio routing — do this first
+Force audio out the 3.5mm jack and confirm the card name:
 ```bash
-curl -sL https://dtcooper.github.io/raspotify/install.sh | sh
-# /etc/raspotify/conf: set LIBRESPOT_NAME="Lync6", LIBRESPOT_BITRATE="320"
-sudo systemctl enable --now raspotify
+sudo raspi-config        # System Options -> Audio -> "Headphones" (3.5mm jack)
+aplay -l                 # note the analog card — usually: card 0: Headphones [bcm2835 Headphones]
+```
+Install the shared-output ALSA config so all three players can use the jack at once:
+```bash
+sudo cp ~/lync6/controller/deploy/music/asound.conf /etc/asound.conf
+# if `aplay -l` showed a different name than "Headphones", edit /etc/asound.conf to match
+```
+Test tone (should come out the HTD input → whichever zone is on that source):
+```bash
+speaker-test -D default -c2 -twav -l1
 ```
 
-## 2. AirPlay — shairport-sync
+> Bookworm **Lite** has no PipeWire/PulseAudio, so we use bare ALSA + dmix (above).
+> If you ever add a USB DAC/HAT, point `hw:Headphones` in `/etc/asound.conf` at it
+> (`aplay -l` to find its name).
+
+---
+
+## 1. Local library — MPD
+```bash
+sudo apt update && sudo apt install -y mpd mpc
+sudo cp ~/lync6/controller/deploy/music/mpd.conf /etc/mpd.conf
+# Put your music under the music_directory (default /mnt/music — a USB mount or a dir).
+# MPD runs as user `mpd`; it must be able to read that path:
+sudo usermod -aG <group-that-can-read-music> mpd   # e.g. the mount's group; or chmod the dir
+sudo systemctl restart mpd
+mpc update && sleep 3 && mpc stats     # should show tracks once the library is scanned
+mpc add / && mpc play                  # quick play test
+```
+The controller connects to `127.0.0.1:6600`, so the app's **Music tab transport
+(play/pause/next/prev)** and now-playing work as soon as MPD is up.
+
+## 2. Spotify Connect — raspotify (librespot)
+```bash
+sudo apt install -y curl && curl -sSL https://dtcooper.github.io/raspotify/install.sh | sh
+```
+Edit `/etc/raspotify/conf`:
+```ini
+LIBRESPOT_NAME="Lync6"
+LIBRESPOT_BITRATE="320"
+LIBRESPOT_BACKEND="alsa"
+LIBRESPOT_DEVICE="default"          # -> dmix (shared jack)
+LIBRESPOT_INITIAL_VOLUME="100"      # let the HTD control volume
+```
+```bash
+sudo systemctl restart raspotify
+```
+Then pick **"Lync6"** as the device in the Spotify app (same network).
+
+## 3. AirPlay — shairport-sync
 ```bash
 sudo apt install -y shairport-sync
-# /etc/shairport-sync.conf: general = { name = "Lync6"; };
+```
+Edit `/etc/shairport-sync.conf`:
+```
+general = { name = "Lync6"; };
+alsa    = { output_device = "default"; };   // -> dmix (shared jack)
+```
+```bash
 sudo systemctl enable --now shairport-sync
 ```
+Then AirPlay to **"Lync6"** from an Apple device.
 
-## 3. Local library — MPD
-```bash
-sudo apt install -y mpd mpc
-# Use the shipped mpd.conf (music_directory -> /opt/lync6/music), then:
-sudo systemctl enable --now mpd
-```
+---
 
-## Audio routing notes
-- If using the Pi 3.5mm jack: `sudo raspi-config` → set audio output to headphones,
-  or set `ALSA` default to the DAC/HAT you installed.
-- raspotify, shairport-sync and MPD can all target the same ALSA device; only one
-  typically plays at a time. Set each service's `output_device`/ALSA default to the
-  same sink so whichever source is active reaches the HTD input.
-- `LYNC6_MUSIC_INPUT_ID` must match the HTD input the audio-out cable is plugged into.
+## Hearing it in a zone
+Audio only reaches a room if that zone is **on** and set to the **music input (12)**.
+From the app: set the zone's Source to **MP3**, power it on, raise volume. Or use the
+controller convenience call `POST /api/music/listen` (routes chosen zones to the music
+input, optionally starts MPD).
+
+## Troubleshooting
+- **No sound at all** → wrong ALSA card. Re-check `aplay -l` and the names in
+  `/etc/asound.conf`; `speaker-test -D default` must play.
+- **"device or resource busy"** → a service is grabbing `hw:` directly instead of
+  `default`/dmix. Make sure MPD `device "default"`, librespot `LIBRESPOT_DEVICE=default`,
+  shairport `output_device = "default"`.
+- **MPD finds no tracks** → `music_directory` wrong or unreadable by the `mpd` user;
+  `sudo -u mpd ls /mnt/music` must list files, then `mpc update`.
+- **Spotify/AirPlay device not shown** → service not running / not on the same LAN:
+  `systemctl status raspotify shairport-sync`.
