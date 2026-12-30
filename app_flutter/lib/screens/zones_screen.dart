@@ -51,6 +51,17 @@ class _ZoneCardState extends ConsumerState<_ZoneCard> {
     if (widget.zone.volume != old.zone.volume) _dragVolume = null;
   }
 
+  // Non-linear scale: the 40–60 band occupies the top 3/4 of the slider's
+  // travel (fine control where listening happens); 0–40 is compressed into the
+  // bottom 1/4. The Slider runs on a 0..1 position; we convert to/from volume.
+  static const double _breakVol = 40, _breakPos = 0.25, _maxVol = 60;
+  double _volToPos(double v) => v <= _breakVol
+      ? (v / _breakVol) * _breakPos
+      : _breakPos + ((v - _breakVol) / (_maxVol - _breakVol)) * (1 - _breakPos);
+  double _posToVol(double p) => p <= _breakPos
+      ? (p / _breakPos) * _breakVol
+      : _breakVol + ((p - _breakPos) / (1 - _breakPos)) * (_maxVol - _breakVol);
+
   @override
   Widget build(BuildContext context) {
     final zone = widget.zone;
@@ -103,14 +114,13 @@ class _ZoneCardState extends ConsumerState<_ZoneCard> {
                 const Icon(Icons.volume_down, size: 20),
                 Expanded(
                   child: Slider(
-                    min: 0,
-                    max: 60,
-                    divisions: 60,
-                    value: vol,
+                    min: 0.0,
+                    max: 1.0,
+                    value: _volToPos(vol).clamp(0.0, 1.0),
                     label: '${vol.round()}',
-                    onChanged: (v) => setState(() => _dragVolume = v),
-                    onChangeEnd: (v) =>
-                        api.setVolume(zone.zoneId, v.round().clamp(1, 60)),
+                    onChanged: (p) => setState(() => _dragVolume = _posToVol(p)),
+                    onChangeEnd: (p) =>
+                        api.setVolume(zone.zoneId, _posToVol(p).round().clamp(1, 60)),
                   ),
                 ),
                 SizedBox(width: 28, child: Text('${vol.round()}')),
