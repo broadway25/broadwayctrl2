@@ -4,13 +4,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'models.dart';
 
-/// Controller base URL, persisted locally. Defaults to the Pi's mDNS name.
+/// Controller base URL, persisted locally. Defaults to the Pi on the home LAN;
+/// change it in-app (gear icon). mDNS alternative: http://RASP-SER01.local:8000
 final baseUrlProvider = StateNotifierProvider<BaseUrlNotifier, String>((ref) {
   return BaseUrlNotifier();
 });
 
 class BaseUrlNotifier extends StateNotifier<String> {
-  BaseUrlNotifier() : super('http://lync6.local:5000') {
+  BaseUrlNotifier() : super('http://10.101.9.141:8000') {
     _load();
   }
   Future<void> _load() async {

@@ -16,7 +16,7 @@ class PowerLockedException implements Exception {
 
 class Api {
   Api(this.baseUrl);
-  final String baseUrl; // e.g. http://lync6.local:5000
+  final String baseUrl; // e.g. http://10.101.9.141:8000 or http://RASP-SER01.local:8000
 
   Uri _u(String path) => Uri.parse('$baseUrl$path');
 

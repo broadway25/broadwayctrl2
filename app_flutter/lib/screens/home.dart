@@ -66,7 +66,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         title: const Text('Controller URL'),
         content: TextField(
           controller: ctrl,
-          decoration: const InputDecoration(hintText: 'http://lync6.local:5000'),
+          decoration: const InputDecoration(hintText: 'http://10.101.9.141:8000'),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
