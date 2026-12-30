@@ -52,10 +52,23 @@ class PySerialTransport:
 
     async def read_available(self, wait: float) -> bytes:
         assert self._reader is not None
+        buf = b""
         try:
-            return await asyncio.wait_for(self._reader.read(512), timeout=wait)
+            # Wait up to `wait` for the first bytes of a reply to arrive.
+            buf += await asyncio.wait_for(self._reader.read(512), timeout=wait)
+            # Then keep draining until an inter-byte idle gap, so a multi-record
+            # reply (e.g. the 98-byte query-all status dump) is read whole rather
+            # than as the first fragment the OS happens to have buffered. At
+            # 38400 baud the amp streams the dump back-to-back (~26 ms for 98
+            # bytes), so a 60 ms idle reliably marks end-of-message.
+            while True:
+                chunk = await asyncio.wait_for(self._reader.read(512), timeout=0.06)
+                if not chunk:  # EOF
+                    break
+                buf += chunk
         except asyncio.TimeoutError:
-            return b""
+            pass
+        return buf
 
     async def close(self) -> None:
         if self._writer is not None:
