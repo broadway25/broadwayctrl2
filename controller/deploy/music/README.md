@@ -17,19 +17,19 @@ Force audio out the 3.5mm jack and confirm the card name:
 sudo raspi-config        # System Options -> Audio -> "Headphones" (3.5mm jack)
 aplay -l                 # note the analog card — usually: card 0: Headphones [bcm2835 Headphones]
 ```
-Install the shared-output ALSA config so all three players can use the jack at once:
-```bash
-sudo cp ~/lync6/controller/deploy/music/asound.conf /etc/asound.conf
-# if `aplay -l` showed a different name than "Headphones", edit /etc/asound.conf to match
-```
 Test tone (should come out the HTD input → whichever zone is on that source):
 ```bash
-speaker-test -D default -c2 -twav -l1
+speaker-test -D plughw:Headphones -c2 -twav -l1
 ```
 
-> Bookworm **Lite** has no PipeWire/PulseAudio, so we use bare ALSA + dmix (above).
-> If you ever add a USB DAC/HAT, point `hw:Headphones` in `/etc/asound.conf` at it
-> (`aplay -l` to find its name).
+> **We do NOT use dmix.** Bookworm Lite has no PipeWire/PulseAudio, and ALSA dmix
+> across multiple service users (mpd/raspotify/shairport, each a different user)
+> caused contention — MPD playback stalled at 0:00. Each player instead opens the
+> card directly (`plughw:Headphones`); only **one source plays at a time**, which is
+> fine for whole-house audio. (`deploy/music/asound.conf` is kept for reference only
+> — don't install it unless you actually need simultaneous mixing and are ready to
+> debug cross-user dmix IPC permissions.)
+> If you add a USB DAC/HAT, use its name from `aplay -l` in place of `Headphones`.
 
 ---
 
@@ -47,22 +47,19 @@ mpc add / && mpc play                  # quick play test
 The controller connects to `127.0.0.1:6600`, so the app's **Music tab transport
 (play/pause/next/prev)** and now-playing work as soon as MPD is up.
 
-## 2. Spotify Connect — raspotify (librespot)
+## 2. Spotify Connect — raspotify (librespot)  ⚠️ BLOCKED by Spotify
+> Since late 2025 Spotify refuses the per-track audio decryption key to many
+> accounts on librespot devices (`error audio key 0 1` → `Unable to load key` →
+> decode fails → skip). It affects all librespot versions; **there is no fix on our
+> side**. Librespot also holds the sound card open while idle, starving MPD — so we
+> **disable it**: `sudo systemctl disable --now raspotify`. For Spotify, **AirPlay
+> from the phone** to Lync6 instead (§3). Install steps kept for reference:
 ```bash
 sudo apt install -y curl && curl -sSL https://dtcooper.github.io/raspotify/install.sh | sh
 ```
-Edit `/etc/raspotify/conf`:
-```ini
-LIBRESPOT_NAME="Lync6"
-LIBRESPOT_BITRATE="320"
-LIBRESPOT_BACKEND="alsa"
-LIBRESPOT_DEVICE="default"          # -> dmix (shared jack)
-LIBRESPOT_INITIAL_VOLUME="100"      # let the HTD control volume
-```
-```bash
-sudo systemctl restart raspotify
-```
-Then pick **"Lync6"** as the device in the Spotify app (same network).
+`/etc/raspotify/conf`: `LIBRESPOT_NAME="Lync6"`, `LIBRESPOT_DEVICE="plughw:Headphones"`,
+`LIBRESPOT_INITIAL_VOLUME="100"`. Then `sudo systemctl restart raspotify` and pick
+**"Lync6"** in the Spotify app — but expect the audio-key failure above.
 
 ## 3. AirPlay — shairport-sync
 ```bash
@@ -71,7 +68,7 @@ sudo apt install -y shairport-sync
 Edit `/etc/shairport-sync.conf`:
 ```
 general = { name = "Lync6"; };
-alsa    = { output_device = "default"; };   // -> dmix (shared jack)
+alsa    = { output_device = "plughw:Headphones"; };   // direct to the card
 ```
 ```bash
 sudo systemctl enable --now shairport-sync
