@@ -60,6 +60,13 @@ class Api {
     if (r.statusCode >= 400) throw Exception('apply scene ${r.statusCode}');
   }
 
+  Future<NowPlaying> getNowPlaying() async {
+    final r = await http.get(_u('/api/music/now-playing'))
+        .timeout(const Duration(seconds: 4));
+    if (r.statusCode >= 400) throw Exception('now-playing ${r.statusCode}');
+    return NowPlaying.fromJson(jsonDecode(r.body) as Map<String, dynamic>);
+  }
+
   Future<void> musicTransport(String action) async {
     final r = await http.post(_u('/api/music/transport/$action'));
     if (r.statusCode >= 400) throw Exception('transport ${r.statusCode}');

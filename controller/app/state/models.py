@@ -42,6 +42,16 @@ class NowPlaying(BaseModel):
     album: Optional[str] = None
     state: Optional[str] = None  # "play" | "pause" | "stop"
     repeat: bool = False
+    random: bool = False
+    single: bool = False
+    consume: bool = False
+    elapsed: Optional[float] = None  # seconds into the current track
+    duration: Optional[float] = None  # track length in seconds
+    song_pos: Optional[int] = None  # 1-based position in the queue
+    playlist_length: Optional[int] = None  # tracks in the queue
+    volume: Optional[int] = None  # MPD mixer volume 0..100 (-1 => n/a)
+    bitrate: Optional[str] = None  # kbps
+    file: Optional[str] = None  # source path / stream URL
 
 
 class SystemState(BaseModel):

@@ -61,14 +61,41 @@ class NowPlaying {
   final String? album;
   final String? state;
   final bool repeat;
+  final bool random;
+  final bool single;
+  final bool consume;
+  final double? elapsed;
+  final double? duration;
+  final int? songPos;
+  final int? playlistLength;
+  final int? volume;
+  final String? bitrate;
+  final String? file;
 
-  NowPlaying(
-      {this.source,
-      this.title,
-      this.artist,
-      this.album,
-      this.state,
-      this.repeat = false});
+  NowPlaying({
+    this.source,
+    this.title,
+    this.artist,
+    this.album,
+    this.state,
+    this.repeat = false,
+    this.random = false,
+    this.single = false,
+    this.consume = false,
+    this.elapsed,
+    this.duration,
+    this.songPos,
+    this.playlistLength,
+    this.volume,
+    this.bitrate,
+    this.file,
+  });
+
+  bool get isPlaying => state == 'play';
+  bool get isActive => state == 'play' || state == 'pause';
+
+  static double? _d(dynamic v) => v == null ? null : (v as num).toDouble();
+  static int? _i(dynamic v) => v == null ? null : (v as num).toInt();
 
   factory NowPlaying.fromJson(Map<String, dynamic> j) => NowPlaying(
         source: j['source'] as String?,
@@ -77,6 +104,16 @@ class NowPlaying {
         album: j['album'] as String?,
         state: j['state'] as String?,
         repeat: j['repeat'] as bool? ?? false,
+        random: j['random'] as bool? ?? false,
+        single: j['single'] as bool? ?? false,
+        consume: j['consume'] as bool? ?? false,
+        elapsed: _d(j['elapsed']),
+        duration: _d(j['duration']),
+        songPos: _i(j['song_pos']),
+        playlistLength: _i(j['playlist_length']),
+        volume: _i(j['volume']),
+        bitrate: j['bitrate']?.toString(),
+        file: j['file'] as String?,
       );
 }
 
