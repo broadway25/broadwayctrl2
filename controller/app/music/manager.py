@@ -44,6 +44,16 @@ class MusicManager:
             raise ValueError(f"Unknown music source: {source}")
         self._active_source = source
 
+    async def rescan(self) -> dict:
+        """Trigger an MPD database update (``mpc update``) so newly added
+        folders/files show up. Returns the update job id."""
+        client = await self._mpd()
+        try:
+            job = await client.update()
+        finally:
+            client.disconnect()
+        return {"updating": job}
+
     async def list_folders(self, path: str = "") -> dict:
         """List subfolders (and track count) under ``path`` in the MPD library.
 

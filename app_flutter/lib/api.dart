@@ -60,6 +60,13 @@ class Api {
     if (r.statusCode >= 400) throw Exception('apply scene ${r.statusCode}');
   }
 
+  /// Rescan the music library (mpc update) so new folders/files are indexed.
+  Future<void> rescanLibrary() async {
+    final r = await http.post(_u('/api/music/rescan'))
+        .timeout(const Duration(seconds: 8));
+    if (r.statusCode >= 400) throw Exception('rescan ${r.statusCode}: ${r.body}');
+  }
+
   /// List subfolders under [path] (relative to the music library root).
   Future<Map<String, dynamic>> listFolders([String path = '']) async {
     final r = await http.get(_u('/api/music/folders?path=${Uri.encodeQueryComponent(path)}'))

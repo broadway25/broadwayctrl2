@@ -46,6 +46,15 @@ async def select_source(body: SourceBody, ctx: AppContext = Depends(get_ctx)) ->
     return {"status": "ok", "source": body.source}
 
 
+@router.post("/rescan")
+async def rescan(ctx: AppContext = Depends(get_ctx)) -> dict:
+    """Rescan the music library so newly added folders/files appear."""
+    try:
+        return await ctx.music.rescan()
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(502, f"Rescan failed: {exc}")
+
+
 @router.get("/folders")
 async def folders(path: str = "", ctx: AppContext = Depends(get_ctx)) -> dict:
     """List subfolders under `path` (relative to music_directory)."""

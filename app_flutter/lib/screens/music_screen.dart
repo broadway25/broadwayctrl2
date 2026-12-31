@@ -342,6 +342,27 @@ class _FolderBrowserState extends State<_FolderBrowser> {
     }
   }
 
+  Future<void> _rescan() async {
+    setState(() => _loading = true);
+    try {
+      await widget.api.rescanLibrary();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Rescanning library…')),
+        );
+      }
+      // Give MPD a moment to index, then reload the current folder.
+      await Future.delayed(const Duration(seconds: 2));
+      await _load(_path);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loading = false);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Rescan failed: $e')));
+      }
+    }
+  }
+
   String get _parent => _path.contains('/')
       ? _path.substring(0, _path.lastIndexOf('/'))
       : '';
@@ -369,6 +390,11 @@ class _FolderBrowserState extends State<_FolderBrowser> {
                       style: theme.textTheme.titleMedium,
                       overflow: TextOverflow.ellipsis,
                     ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.refresh),
+                    tooltip: 'Rescan library',
+                    onPressed: _loading ? null : _rescan,
                   ),
                   if (_path.isNotEmpty)
                     FilledButton.icon(
