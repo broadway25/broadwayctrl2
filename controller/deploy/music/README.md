@@ -96,12 +96,35 @@ Then connect to the share:
 Log in as `pi` with the Samba password. Copy folders in, then tap **Rescan library**
 in the app (or `mpc update`). Share stanza reference: `deploy/music/smb-music.conf`.
 
-> **USB / permissions:** if `/mnt/music` is a vfat/exFAT USB drive, unix
+> **USB / permissions:** if `/mnt/music` is a vfat/exFAT/NTFS USB drive, unix
 > permissions come from the fstab **mount options**, not Samba. Mount it writable
-> by `pi` and readable by `mpd` (e.g. `uid=pi,gid=audio,umask=002`) and add mpd to
-> that group: `sudo usermod -aG audio mpd`. On ext4 the share's masks handle it.
-> Also make sure the drive is auto-mounted at boot (fstab) or the share is empty
-> after a reboot.
+> by `pi` and readable by `mpd` (`uid=pi,gid=audio,umask=002`) and add mpd to that
+> group: `sudo usermod -aG audio mpd`. On ext4 the share's masks handle it. Also
+> make sure the drive is auto-mounted at boot (fstab) or the share is empty after
+> a reboot.
+
+### fstab auto-mount for this deployment (NTFS "MUSIC" drive)
+The music USB is NTFS (`ntfs-3g`). Add this one line to `/etc/fstab` so it
+auto-mounts at boot with Samba-writable / MPD-readable permissions:
+```
+UUID=702AB14D2AB110D8  /mnt/music  ntfs-3g  defaults,nofail,uid=pi,gid=audio,umask=002,windows_names,x-systemd.device-timeout=10  0  0
+```
+Apply without rebooting:
+```bash
+sudo cp /etc/fstab /etc/fstab.bak        # backup
+sudo apt-get install -y ntfs-3g          # usually already present
+sudo usermod -aG audio mpd               # let mpd read via the audio group
+sudo systemctl stop mpd                  # release the current mount
+sudo umount /mnt/music                    # unmount the root-owned auto-mount
+sudo nano /etc/fstab                      # add the line above
+sudo systemctl daemon-reload
+sudo mount -a                             # mount per fstab (no reboot needed)
+findmnt /mnt/music                        # verify uid=pi,gid=audio in the options
+sudo -u mpd ls /mnt/music                 # must list files (read OK)
+sudo systemctl start mpd && mpc update
+```
+> If `mount -a` errors on `gid=audio`, use the numeric gid instead
+> (`getent group audio` → e.g. `gid=29`).
 
 ## Troubleshooting
 - **Samba share not visible / can't log in** → `systemctl status smbd`; confirm you
