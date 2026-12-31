@@ -26,7 +26,8 @@ DEFAULT_ZONE_NAMES: dict[str, str] = {
     "6": "Kavya",
 }
 
-# Default input/source names (from the old UI).
+# Default input/source names. 12 input channels; 8 = Chromecast, 12 = MP3, the
+# rest generic. (1-6 keep the old room-style labels — change to Input-N if desired.)
 DEFAULT_INPUT_NAMES: dict[str, str] = {
     "1": "Living",
     "2": "Dining",
@@ -34,7 +35,11 @@ DEFAULT_INPUT_NAMES: dict[str, str] = {
     "4": "Master",
     "5": "Smriti",
     "6": "Kavya",
-    "7": "Chromecast",
+    "7": "Input-7",
+    "8": "Chromecast",
+    "9": "Input-9",
+    "10": "Input-10",
+    "11": "Input-11",
     "12": "MP3",
 }
 
