@@ -45,6 +45,10 @@ PARTY_INPUT_IDS: dict[str, int] = {str(v + 1): (54 + v) for v in range(12)}
 # to 0xFF for level 59, and wraps to 0x00 for level 60 (maximum).
 VOLUME_NOS: dict[str, int] = {str(v): (196 + v) for v in range(1, 60)}
 VOLUME_NOS["60"] = 0x00
+# Level 0 (silent) is the natural extension of the curve: data = 196 + 0 = 0xC4,
+# matching the feedback decode (level = raw - 196). Used by the "turn off" voice
+# action to drop every zone to 0 before cutting mains.
+VOLUME_NOS["0"] = 0xC4
 
 # Command data bytes (the <data> field for a 0x04 common command, unless the
 # command remaps the command code -- see FRAME_BUILDERS below).

@@ -14,7 +14,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api import music, power, scenes, system, zones
+from .api import music, power, scenes, system, voice, zones
 from .config import settings
 from .deps import AppContext
 from .htd import protocol
@@ -64,8 +64,13 @@ async def lifespan(app: FastAPI):
     # ``power_graceful_delay_seconds`` before the Kasa relay cuts mains.
     async def _graceful_off() -> None:
         # Capture live zone states FIRST (before mute/off feedback clobbers
-        # them) so power-on can replay them.
-        await store.save_restore_snapshot()
+        # them) so power-on can replay them -- unless the caller already
+        # snapshotted the levels it wants restored (e.g. voice "turn off",
+        # which snapshots real levels before zeroing).
+        if guard.skip_graceful_snapshot:
+            guard.skip_graceful_snapshot = False
+        else:
+            await store.save_restore_snapshot()
         await controller.command("muteon", "all")
         await asyncio.sleep(0.4)
         await controller.command("poweroff", "all")
@@ -143,6 +148,7 @@ app.include_router(scenes.router)
 app.include_router(music.router)
 app.include_router(power.router)
 app.include_router(system.router)
+app.include_router(voice.router)
 
 
 @app.get("/health")

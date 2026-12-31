@@ -1,0 +1,74 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "music system",
+      "intents": [
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.StopIntent", "samples": [] },
+        { "name": "AMAZON.PauseIntent", "samples": [] },
+        { "name": "AMAZON.FallbackIntent", "samples": [] },
+        {
+          "name": "PlayFolderIntent",
+          "slots": [{ "name": "folder", "type": "LYNC6_FOLDERS" }],
+          "samples": [
+            "play {folder}",
+            "play {folder} music",
+            "play the {folder} folder",
+            "put on {folder}",
+            "start {folder}"
+          ]
+        },
+        {
+          "name": "VolumeUpIntent",
+          "slots": [{ "name": "amount", "type": "AMAZON.NUMBER" }],
+          "samples": [
+            "volume up",
+            "turn it up",
+            "louder",
+            "turn up the volume",
+            "volume up by {amount}",
+            "increase the volume by {amount}"
+          ]
+        },
+        {
+          "name": "VolumeDownIntent",
+          "slots": [{ "name": "amount", "type": "AMAZON.NUMBER" }],
+          "samples": [
+            "volume down",
+            "turn it down",
+            "quieter",
+            "turn down the volume",
+            "volume down by {amount}",
+            "decrease the volume by {amount}"
+          ]
+        },
+        {
+          "name": "TurnOffIntent",
+          "slots": [],
+          "samples": [
+            "turn off",
+            "turn everything off",
+            "turn off the music",
+            "turn off the system",
+            "shut down",
+            "power off"
+          ]
+        }
+      ],
+      "types": [
+        {
+          "name": "LYNC6_FOLDERS",
+          "values": [
+            { "name": { "value": "Jazz" } },
+            { "name": { "value": "Rock" } },
+            { "name": { "value": "Classical" } },
+            { "name": { "value": "Kids" } },
+            { "name": { "value": "Party" } },
+            { "name": { "value": "Dinner" } }
+          ]
+        }
+      ]
+    }
+  }
+}

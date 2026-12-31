@@ -101,6 +101,16 @@ class Settings(BaseSettings):
     self_update_service: str = "lync6-controller"
     self_update_branch: str = "main"
 
+    # --- Voice (Alexa) ---
+    # Shared secret for the /api/voice/* endpoints. When set, callers must send
+    # it as the `X-Voice-Token` header (the Alexa Lambda does). Leave None to
+    # disable auth (fine on a private LAN; set it when exposing via a tunnel).
+    voice_api_token: str | None = None
+    # Voice "turn off": seconds to wait after zeroing all zones before cutting mains.
+    voice_off_delay_seconds: int = 60
+    # How many points "volume up/down" moves each active zone.
+    voice_volume_step: int = 1
+
     # Display names (JSON string overrides accepted via env).
     zone_names: dict[str, str] = Field(default_factory=lambda: dict(DEFAULT_ZONE_NAMES))
     input_names: dict[str, str] = Field(

@@ -41,6 +41,10 @@ class PowerGuard:
         self._last_change: Optional[datetime] = None
         self._graceful: Optional[GracefulHook] = None
         self._restore: Optional[GracefulHook] = None
+        # When set, the graceful hook skips capturing a restore snapshot once
+        # (the caller has already snapshotted the state it wants restored --
+        # e.g. the "turn off" voice action snapshots real levels before zeroing).
+        self.skip_graceful_snapshot: bool = False
 
     def set_graceful_hook(self, fn: GracefulHook) -> None:
         self._graceful = fn

@@ -7,6 +7,8 @@ import pytest
 os.environ["LYNC6_SERIAL_MOCK"] = "true"
 os.environ["LYNC6_DB_PATH"] = ":memory:"
 os.environ["LYNC6_POLL_INTERVAL"] = "3600"  # keep the poll loop out of the way
+os.environ["LYNC6_KASA_HOST"] = ""  # no Kasa in tests (voice play/off skip mains)
+os.environ["LYNC6_VOICE_OFF_DELAY_SECONDS"] = "0"  # don't linger on the off timer
 
 from httpx import ASGITransport, AsyncClient  # noqa: E402
 
@@ -79,3 +81,53 @@ async def test_scene_roundtrip(client):
 async def test_config_names(client):
     r = await client.get("/api/config")
     assert r.json()["zones"]["1"] == "Living"
+
+
+# --- Voice (Alexa) intents --------------------------------------------------
+
+
+async def test_voice_volume_up_down_active_zones_only(client):
+    # Zone 1 ON @ 20, zone 2 OFF @ 20.
+    await client.put("/api/zones/1/power", json={"on": True})
+    await client.put("/api/zones/1/volume", json={"volume": 20})
+    await client.put("/api/zones/2/power", json={"on": False})
+
+    r = await client.post("/api/voice/volume", json={"direction": "up", "step": 1})
+    assert r.status_code == 200
+    zones = (await client.get("/api/state")).json()["zones"]
+    assert zones["1"]["volume"] == 21          # active zone nudged up
+    assert zones["2"]["power"] is False        # inactive zone untouched
+
+    r = await client.post("/api/voice/volume", json={"direction": "down", "step": 1})
+    assert r.status_code == 200
+    assert (await client.get("/api/state")).json()["zones"]["1"]["volume"] == 20
+
+
+async def test_voice_volume_clamps_and_validates(client):
+    await client.put("/api/zones/1/power", json={"on": True})
+    await client.put("/api/zones/1/volume", json={"volume": 59})
+    r = await client.post("/api/voice/volume", json={"direction": "up", "step": 5})
+    assert r.status_code == 200
+    assert (await client.get("/api/state")).json()["zones"]["1"]["volume"] == 60  # clamped
+
+    r = await client.post("/api/voice/volume", json={"direction": "sideways"})
+    assert r.status_code == 400
+
+
+async def test_voice_play_and_off_respond_immediately(client):
+    r = await client.post("/api/voice/play", json={"folder": "Jazz"})
+    assert r.status_code == 200
+    assert r.json()["action"] == "play" and r.json()["folder"] == "Jazz"
+
+    r = await client.post("/api/voice/off")
+    assert r.status_code == 200
+    assert r.json()["action"] == "off"
+    assert "power_off_in_seconds" in r.json()
+
+
+def test_volume_zero_is_valid_protocol_level():
+    from app.htd import protocol
+
+    assert protocol.VOLUME_NOS["0"] == 0xC4
+    frames = protocol.build_frames("volume", "1", protocol.CommandData(volume="0"))
+    assert frames  # builds without raising
