@@ -109,20 +109,14 @@ auto-mounts at boot with Samba-writable / MPD-readable permissions:
 ```
 UUID=702AB14D2AB110D8  /mnt/music  ntfs-3g  defaults,nofail,uid=pi,gid=audio,umask=002,windows_names,x-systemd.device-timeout=10  0  0
 ```
-Apply without rebooting:
+Apply with the script (idempotent; backs up fstab and rolls back if the new
+mount fails to validate):
 ```bash
-sudo cp /etc/fstab /etc/fstab.bak        # backup
-sudo apt-get install -y ntfs-3g          # usually already present
-sudo usermod -aG audio mpd               # let mpd read via the audio group
-sudo systemctl stop mpd                  # release the current mount
-sudo umount /mnt/music                    # unmount the root-owned auto-mount
-sudo nano /etc/fstab                      # add the line above
-sudo systemctl daemon-reload
-sudo mount -a                             # mount per fstab (no reboot needed)
-findmnt /mnt/music                        # verify uid=pi,gid=audio in the options
-sudo -u mpd ls /mnt/music                 # must list files (read OK)
-sudo systemctl start mpd && mpc update
+bash ~/lync6/controller/deploy/music/fstab-music-setup.sh
 ```
+It installs ntfs-3g, adds `mpd` to the `audio` group, appends the fstab line,
+unmounts the old root-owned mount, remounts via fstab, and verifies mpd can read.
+Override the defaults by passing args: `fstab-music-setup.sh <UUID> <MOUNT> <FSTYPE> <OWNER>`.
 > If `mount -a` errors on `gid=audio`, use the numeric gid instead
 > (`getent group audio` → e.g. `gid=29`).
 
