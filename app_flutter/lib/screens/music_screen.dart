@@ -70,6 +70,17 @@ class MusicScreen extends ConsumerWidget {
               onPressed: () => api.musicTransport('next'),
               icon: const Icon(Icons.skip_next),
             ),
+            const SizedBox(width: 12),
+            IconButton.filledTonal(
+              iconSize: 28,
+              onPressed: () => api.musicTransport('repeat'),
+              icon: Icon(
+                Icons.repeat,
+                color: (np?.repeat ?? false)
+                    ? Theme.of(context).colorScheme.primary
+                    : null,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 8),

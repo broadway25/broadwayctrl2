@@ -45,6 +45,9 @@ class Api {
       _put('/api/zones/$zone/volume', {'volume': volume});
   Future<void> setMute(String zone, bool on) => _put('/api/zones/$zone/mute', {'on': on});
 
+  /// Mute (or unmute) every zone at once (HTD zone 0 = all).
+  Future<void> setMuteAll(bool on) => _put('/api/zones/all/mute', {'on': on});
+
   Future<List<Scene>> listScenes() async {
     final r = await http.get(_u('/api/scenes'));
     return (jsonDecode(r.body) as List)
@@ -75,6 +78,23 @@ class Api {
     }
     if (r.statusCode >= 400) throw Exception('power ${r.statusCode}: ${r.body}');
     return PowerState.fromJson(jsonDecode(r.body) as Map<String, dynamic>);
+  }
+
+  /// Current deployed version (git branch/commit/subject).
+  Future<Map<String, dynamic>> getVersion() async {
+    final r = await http.get(_u('/api/system/version'));
+    if (r.statusCode >= 400) throw Exception('version ${r.statusCode}');
+    return jsonDecode(r.body) as Map<String, dynamic>;
+  }
+
+  /// Pull latest code and restart the controller. Returns once the update has
+  /// been launched; the connection will drop and reconnect a few seconds later.
+  Future<void> updateAndRestart() async {
+    final r = await http.post(_u('/api/system/update'))
+        .timeout(const Duration(seconds: 10));
+    if (r.statusCode >= 400) {
+      throw Exception('update ${r.statusCode}: ${r.body}');
+    }
   }
 
   /// Live state stream over WebSocket. Emits a SystemState on every push.

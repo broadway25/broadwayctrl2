@@ -77,8 +77,29 @@ class Settings(BaseSettings):
     # Minimum seconds the switch must stay in a state before it may change again.
     power_min_on_seconds: int = 60
     power_min_off_seconds: int = 60
-    # Send an HTD power-off command before cutting mains.
+    # Send an HTD mute + power-off command before cutting mains (prevents the
+    # speaker "thump"/pop from an abrupt rail collapse on an amp with no output
+    # muting relay).
     power_graceful_shutdown: bool = True
+    # Seconds to wait after HTD power-off (standby) before the Kasa relay cuts
+    # mains, so the output stage settles. Longer = quieter, to a point.
+    power_graceful_delay_seconds: float = 2.5
+    # After the amp is powered back ON via Kasa, replay the zone states
+    # (power/source/volume/mute) captured at the last power-off.
+    power_restore_on_boot: bool = True
+    # Seconds to wait after mains-on before replaying, so the amp firmware has
+    # booted and accepts RS232 commands.
+    power_restore_delay_seconds: float = 6.0
+
+    # --- Self-update (git pull + service restart, triggered from the app) ---
+    # Enables POST /api/system/update. Runs a fixed script (no user input) that
+    # fast-forwards the repo and restarts the service. Needs the sudoers rule in
+    # deploy/lync6-sudoers. Disable to lock the endpoint out entirely.
+    self_update_enabled: bool = True
+    # Repo working dir to pull in, and the systemd unit to restart.
+    self_update_dir: str = "/home/pi/lync6/controller"
+    self_update_service: str = "lync6-controller"
+    self_update_branch: str = "main"
 
     # Display names (JSON string overrides accepted via env).
     zone_names: dict[str, str] = Field(default_factory=lambda: dict(DEFAULT_ZONE_NAMES))

@@ -14,9 +14,10 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api import music, power, scenes, zones
+from .api import music, power, scenes, system, zones
 from .config import settings
 from .deps import AppContext
+from .htd import protocol
 from .htd.controller import HTDController
 from .kasa.client import KasaClient
 from .music.manager import MusicManager
@@ -55,8 +56,50 @@ async def lifespan(app: FastAPI):
     ws = WSManager()
 
     store.set_broadcaster(ws.broadcast)
-    # Graceful shutdown: power every zone off before mains is cut.
-    guard.set_graceful_hook(lambda: controller.command("poweroff", "all"))
+
+    # Graceful shutdown: quiet the amp before mains is cut, so the speakers
+    # don't "thump"/pop when the power-supply rails collapse (the Lync 6 has no
+    # output muting relay). Mute all zones, give the output stage a moment to
+    # settle, then drop the zones to standby; PowerGuard then waits
+    # ``power_graceful_delay_seconds`` before the Kasa relay cuts mains.
+    async def _graceful_off() -> None:
+        # Capture live zone states FIRST (before mute/off feedback clobbers
+        # them) so power-on can replay them.
+        await store.save_restore_snapshot()
+        await controller.command("muteon", "all")
+        await asyncio.sleep(0.4)
+        await controller.command("poweroff", "all")
+
+    guard.set_graceful_hook(_graceful_off)
+
+    # Power-on restore: wait for the amp firmware to boot, then replay the zone
+    # states captured at the last power-off (mute first so re-applying source/
+    # volume doesn't thump, then unmute the zones that were live).
+    async def _restore_on() -> None:
+        saved = await store.load_restore_snapshot()
+        if not saved:
+            return
+        await asyncio.sleep(settings.power_restore_delay_seconds)
+        c = controller
+        await c.command("muteon", "all")
+        for zs in saved:
+            if not zs.power:
+                continue
+            await c.command("poweron", zs.zone_id)
+            if zs.source is not None:
+                await c.command("input", zs.zone_id, protocol.CommandData(input=zs.source))
+            if zs.volume is not None:
+                await c.command(
+                    "volume", zs.zone_id, protocol.CommandData(volume=str(zs.volume))
+                )
+        # Unmute only the zones that were live and not muted at shutdown.
+        for zs in saved:
+            if zs.power and not zs.mute:
+                await c.command("muteoff", zs.zone_id)
+        with contextlib.suppress(Exception):
+            await store.update_zones(await c.query_all())
+
+    guard.set_restore_hook(_restore_on)
 
     ctx = AppContext(
         settings=settings,
@@ -99,6 +142,7 @@ app.include_router(zones.router)
 app.include_router(scenes.router)
 app.include_router(music.router)
 app.include_router(power.router)
+app.include_router(system.router)
 
 
 @app.get("/health")

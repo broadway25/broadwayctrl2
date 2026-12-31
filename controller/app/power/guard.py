@@ -40,9 +40,14 @@ class PowerGuard:
         self._lock = asyncio.Lock()
         self._last_change: Optional[datetime] = None
         self._graceful: Optional[GracefulHook] = None
+        self._restore: Optional[GracefulHook] = None
 
     def set_graceful_hook(self, fn: GracefulHook) -> None:
         self._graceful = fn
+
+    def set_restore_hook(self, fn: GracefulHook) -> None:
+        """Hook run after the amp is powered back ON, to replay zone states."""
+        self._restore = fn
 
     def _now(self) -> datetime:
         return datetime.now(timezone.utc)
@@ -101,15 +106,28 @@ class PowerGuard:
             if retry > 0 and not force:
                 raise PowerDebounceError(retry)
 
-            # Graceful HTD shutdown before cutting mains.
+            # Graceful HTD shutdown before cutting mains: mute + power-off the
+            # zones, then let the output stage settle, so the speakers don't
+            # "thump" when the rails collapse. If the hook fails we log loudly
+            # but still honour the user's power-off request.
             if not on and self._s.power_graceful_shutdown and self._graceful is not None:
                 try:
                     await self._graceful()
-                    await asyncio.sleep(1.0)
+                    await asyncio.sleep(self._s.power_graceful_delay_seconds)
                 except Exception as exc:  # noqa: BLE001
-                    log.warning("Graceful shutdown hook failed: %s", exc)
+                    log.warning(
+                        "Graceful shutdown hook failed (mains will still be cut, "
+                        "expect a speaker thump): %s",
+                        exc,
+                    )
 
             ok = await self._kasa.set(on)
             if ok:
                 self._last_change = self._now()
+                # Replay saved zone states once the amp has powered back on.
+                if on and self._s.power_restore_on_boot and self._restore is not None:
+                    try:
+                        await self._restore()
+                    except Exception as exc:  # noqa: BLE001
+                        log.warning("Zone-state restore hook failed: %s", exc)
             return await self.status()

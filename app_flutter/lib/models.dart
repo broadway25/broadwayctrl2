@@ -60,8 +60,15 @@ class NowPlaying {
   final String? artist;
   final String? album;
   final String? state;
+  final bool repeat;
 
-  NowPlaying({this.source, this.title, this.artist, this.album, this.state});
+  NowPlaying(
+      {this.source,
+      this.title,
+      this.artist,
+      this.album,
+      this.state,
+      this.repeat = false});
 
   factory NowPlaying.fromJson(Map<String, dynamic> j) => NowPlaying(
         source: j['source'] as String?,
@@ -69,6 +76,7 @@ class NowPlaying {
         artist: j['artist'] as String?,
         album: j['album'] as String?,
         state: j['state'] as String?,
+        repeat: j['repeat'] as bool? ?? false,
       );
 }
 

@@ -16,12 +16,34 @@ class ZonesScreen extends ConsumerWidget {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Not connected\n$e', textAlign: TextAlign.center)),
       data: (state) {
+        final api = ref.read(apiProvider);
         final inputs = config.asData?.value['inputs'] as Map<String, dynamic>? ?? {};
         final zones = state.zones.values.toList()
           ..sort((a, b) => a.zoneId.compareTo(b.zoneId));
+        final anyMuted = zones.any((z) => z.mute);
         return ListView(
           padding: const EdgeInsets.all(12),
           children: [
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => api.setMuteAll(true),
+                    icon: const Icon(Icons.volume_off),
+                    label: const Text('Mute All'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: anyMuted ? () => api.setMuteAll(false) : null,
+                    icon: const Icon(Icons.volume_up),
+                    label: const Text('Unmute All'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
             for (final z in zones) _ZoneCard(zone: z, inputs: inputs),
           ],
         );

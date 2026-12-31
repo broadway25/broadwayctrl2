@@ -90,3 +90,53 @@ async def test_graceful_hook_runs_before_poweroff():
     await guard.set(False)
     assert ran["v"] is True
     assert kasa.calls == [False]
+
+
+async def test_restore_hook_runs_after_poweron():
+    kasa = FakeKasa()
+    kasa.on = False
+    kasa.on_time = 120  # off long enough that turning on is allowed
+    guard = PowerGuard(_settings(power_restore_on_boot=True), kasa)
+    order = []
+
+    async def graceful():
+        order.append("graceful")
+
+    async def restore():
+        order.append("restore")
+
+    guard.set_graceful_hook(graceful)
+    guard.set_restore_hook(restore)
+    await guard.set(True)  # power ON
+    assert kasa.calls == [True]
+    assert order == ["restore"]  # restore ran, graceful did NOT (that's for off)
+
+
+async def test_restore_hook_not_run_on_poweroff():
+    kasa = FakeKasa()
+    kasa.on = True
+    kasa.on_time = 120
+    guard = PowerGuard(_settings(power_graceful_shutdown=False), kasa)
+    ran = {"restore": False}
+
+    async def restore():
+        ran["restore"] = True
+
+    guard.set_restore_hook(restore)
+    await guard.set(False)  # power OFF -> restore must NOT fire
+    assert ran["restore"] is False
+
+
+async def test_restore_hook_skipped_when_disabled():
+    kasa = FakeKasa()
+    kasa.on = False
+    kasa.on_time = 120
+    guard = PowerGuard(_settings(power_restore_on_boot=False), kasa)
+    ran = {"restore": False}
+
+    async def restore():
+        ran["restore"] = True
+
+    guard.set_restore_hook(restore)
+    await guard.set(True)
+    assert ran["restore"] is False

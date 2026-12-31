@@ -20,7 +20,7 @@ from ..state.models import NowPlaying
 
 log = logging.getLogger("lync6.music")
 
-TRANSPORT = {"play", "pause", "stop", "next", "previous"}
+TRANSPORT = {"play", "pause", "stop", "next", "previous", "repeat"}
 
 
 class MusicManager:
@@ -61,6 +61,11 @@ class MusicManager:
                     await client.next()
                 elif action == "previous":
                     await client.previous()
+                elif action == "repeat":
+                    # Toggle repeat based on current MPD state.
+                    status = await client.status()
+                    on = status.get("repeat") == "1"
+                    await client.repeat(0 if on else 1)
             finally:
                 client.disconnect()
         except Exception as exc:  # noqa: BLE001
@@ -77,6 +82,7 @@ class MusicManager:
             finally:
                 client.disconnect()
             state = status.get("state")  # play/pause/stop
+            repeat = status.get("repeat") == "1"
             if song:
                 return NowPlaying(
                     source=self._active_source or "library",
@@ -84,6 +90,7 @@ class MusicManager:
                     artist=song.get("artist"),
                     album=song.get("album"),
                     state=state,
+                    repeat=repeat,
                 )
         except Exception as exc:  # noqa: BLE001
             log.debug("MPD now_playing unavailable: %s", exc)

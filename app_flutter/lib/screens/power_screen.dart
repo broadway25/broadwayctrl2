@@ -17,6 +17,7 @@ class _PowerScreenState extends ConsumerState<PowerScreen> {
   int _lockout = 0;
   Timer? _timer;
   bool _busy = false;
+  bool _updating = false;
 
   void _startCountdown(int seconds) {
     _timer?.cancel();
@@ -55,6 +56,47 @@ class _PowerScreenState extends ConsumerState<PowerScreen> {
     }
   }
 
+  Future<void> _updateAndRestart() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Update & Restart'),
+        content: const Text(
+          'Pull the latest controller code and restart the service?\n\n'
+          'The controller will be briefly unavailable and the app will '
+          'reconnect automatically.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Update')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _updating = true);
+    try {
+      await ref.read(apiProvider).updateAndRestart();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Updating & restarting… reconnecting shortly'),
+          duration: Duration(seconds: 8),
+        ));
+      }
+      // Give the service time to pull + restart, then refresh everything.
+      await Future.delayed(const Duration(seconds: 12));
+      ref.invalidate(systemStateProvider);
+      ref.invalidate(configProvider);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Update failed: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _updating = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final live = ref.watch(systemStateProvider);
@@ -64,7 +106,7 @@ class _PowerScreenState extends ConsumerState<PowerScreen> {
     // Prefer our active countdown, else the server-reported lockout.
     final lockout = _lockout > 0 ? _lockout : (power?.lockoutSeconds ?? 0);
 
-    return Center(
+    return SingleChildScrollView(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -113,6 +155,44 @@ class _PowerScreenState extends ConsumerState<PowerScreen> {
             const Text(
               'Rapid on/off is blocked to protect the amplifier.',
               style: TextStyle(fontSize: 12, color: Colors.grey),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 32),
+            const Divider(),
+            const SizedBox(height: 8),
+            Text('Controller', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            FutureBuilder<Map<String, dynamic>>(
+              future: ref.read(apiProvider).getVersion(),
+              builder: (c, snap) {
+                if (!snap.hasData) return const SizedBox.shrink();
+                final v = snap.data!;
+                final commit = (v['commit'] ?? '').toString();
+                final subject = (v['subject'] ?? '').toString();
+                return Text(
+                  'v: ${v['branch']} @ $commit'
+                  '${subject.isNotEmpty ? '\n$subject' : ''}',
+                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  textAlign: TextAlign.center,
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            _updating
+                ? const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: SizedBox(
+                      width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
+                  )
+                : OutlinedButton.icon(
+                    onPressed: _busy ? null : _updateAndRestart,
+                    icon: const Icon(Icons.system_update_alt),
+                    label: const Text('Update & Restart'),
+                  ),
+            const SizedBox(height: 4),
+            const Text(
+              'Pulls latest code and restarts the controller service.',
+              style: TextStyle(fontSize: 11, color: Colors.grey),
               textAlign: TextAlign.center,
             ),
           ],

@@ -60,6 +60,10 @@ class StateStore:
                 kind TEXT NOT NULL,
                 detail TEXT
             );
+            CREATE TABLE IF NOT EXISTS restore_snapshot (
+                zone_id TEXT PRIMARY KEY,
+                body TEXT NOT NULL
+            );
             """
         )
         await self._db.commit()
@@ -116,6 +120,35 @@ class StateStore:
         async with self._lock:
             self._state.now_playing = np
             await self._broadcast()
+
+    # --- restore snapshot (captured at power-off, replayed at power-on) -------
+
+    async def save_restore_snapshot(self) -> list[ZoneState]:
+        """Persist the current live zone states so they can be replayed after
+        the amp is powered back on. Captured BEFORE graceful mute/power-off so
+        the shutdown feedback doesn't clobber it. Returns what was saved."""
+        zones = list(self._state.zones.values())
+        if self._db is not None:
+            await self._db.execute("DELETE FROM restore_snapshot")
+            await self._db.executemany(
+                "INSERT INTO restore_snapshot(zone_id, body) VALUES(?, ?)",
+                [(z.zone_id, z.model_dump_json()) for z in zones],
+            )
+            await self._db.commit()
+        return zones
+
+    async def load_restore_snapshot(self) -> list[ZoneState]:
+        """Return the zone states captured at the last power-off (may be empty)."""
+        if self._db is None:
+            return []
+        out: list[ZoneState] = []
+        async with self._db.execute("SELECT body FROM restore_snapshot") as cur:
+            async for (body,) in cur:
+                try:
+                    out.append(ZoneState(**json.loads(body)))
+                except Exception:  # noqa: BLE001
+                    pass
+        return out
 
     # --- scenes --------------------------------------------------------------
 

@@ -1,0 +1,10 @@
+# Allow the Lync6 controller to restart its own systemd service without a
+# password, so the app's "Update & Restart" button works.
+#
+# Install on the Pi (replace `pi` if the service runs as another user):
+#   sudo cp ~/lync6/controller/deploy/lync6-sudoers /etc/sudoers.d/lync6
+#   sudo chmod 440 /etc/sudoers.d/lync6
+#   sudo visudo -c            # validate syntax
+#
+# Scoped to exactly one unit + action -- it grants nothing else.
+pi ALL=(root) NOPASSWD: /usr/bin/systemctl restart --no-block lync6-controller, /usr/bin/systemctl restart lync6-controller, /bin/systemctl restart --no-block lync6-controller, /bin/systemctl restart lync6-controller

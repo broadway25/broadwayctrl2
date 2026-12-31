@@ -41,6 +41,7 @@ class NowPlaying(BaseModel):
     artist: Optional[str] = None
     album: Optional[str] = None
     state: Optional[str] = None  # "play" | "pause" | "stop"
+    repeat: bool = False
 
 
 class SystemState(BaseModel):
