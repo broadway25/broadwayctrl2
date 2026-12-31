@@ -83,7 +83,29 @@ From the app: set the zone's Source to **MP3**, power it on, raise volume. Or us
 controller convenience call `POST /api/music/listen` (routes chosen zones to the music
 input, optionally starts MPD).
 
+## Loading music over the network — Samba share
+So you can drag music folders onto the Pi from any computer (no USB shuffling):
+```bash
+bash ~/lync6/controller/deploy/music/samba-setup.sh   # installs + configures Samba
+sudo smbpasswd -a pi                                   # set the share password (one-time)
+```
+Then connect to the share:
+- **macOS:** Finder → Go → Connect to Server → `smb://<pi-ip>/music`
+- **Windows:** `\\<pi-ip>\music`
+
+Log in as `pi` with the Samba password. Copy folders in, then tap **Rescan library**
+in the app (or `mpc update`). Share stanza reference: `deploy/music/smb-music.conf`.
+
+> **USB / permissions:** if `/mnt/music` is a vfat/exFAT USB drive, unix
+> permissions come from the fstab **mount options**, not Samba. Mount it writable
+> by `pi` and readable by `mpd` (e.g. `uid=pi,gid=audio,umask=002`) and add mpd to
+> that group: `sudo usermod -aG audio mpd`. On ext4 the share's masks handle it.
+> Also make sure the drive is auto-mounted at boot (fstab) or the share is empty
+> after a reboot.
+
 ## Troubleshooting
+- **Samba share not visible / can't log in** → `systemctl status smbd`; confirm you
+  ran `sudo smbpasswd -a pi`; `testparm -s` validates the config; same LAN only.
 - **No sound at all** → wrong ALSA card. Re-check `aplay -l` and the names in
   `/etc/asound.conf`; `speaker-test -D default` must play.
 - **"device or resource busy"** → a service is grabbing `hw:` directly instead of
