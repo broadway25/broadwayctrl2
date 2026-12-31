@@ -24,6 +24,12 @@ class ListenBody(BaseModel):
     start_playback: bool = False
 
 
+class PlayFolderBody(BaseModel):
+    folder: str  # path relative to music_directory, e.g. "Playlists/Rock"
+    replace: bool = True  # clear the queue first
+    start: bool = True  # begin playback after queueing
+
+
 @router.get("/now-playing", response_model=NowPlaying)
 async def now_playing(ctx: AppContext = Depends(get_ctx)) -> NowPlaying:
     np = await ctx.music.now_playing()
@@ -38,6 +44,26 @@ async def select_source(body: SourceBody, ctx: AppContext = Depends(get_ctx)) ->
     except ValueError as exc:
         raise HTTPException(400, str(exc))
     return {"status": "ok", "source": body.source}
+
+
+@router.get("/folders")
+async def folders(path: str = "", ctx: AppContext = Depends(get_ctx)) -> dict:
+    """List subfolders under `path` (relative to music_directory)."""
+    try:
+        return await ctx.music.list_folders(path)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(502, f"Could not list folders: {exc}")
+
+
+@router.post("/play-folder")
+async def play_folder(body: PlayFolderBody, ctx: AppContext = Depends(get_ctx)) -> dict:
+    """Queue and play everything under a folder. Also the Alexa entry point."""
+    try:
+        return await ctx.music.play_folder(body.folder, body.replace, body.start)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(502, f"Play folder failed: {exc}")
 
 
 @router.post("/transport/{action}")

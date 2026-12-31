@@ -44,6 +44,51 @@ class MusicManager:
             raise ValueError(f"Unknown music source: {source}")
         self._active_source = source
 
+    async def list_folders(self, path: str = "") -> dict:
+        """List subfolders (and track count) under ``path`` in the MPD library.
+
+        ``path`` is relative to music_directory (""/root lists the top level).
+        """
+        client = await self._mpd()
+        try:
+            entries = await client.lsinfo(path) if path else await client.lsinfo()
+            folders: list[dict] = []
+            file_count = 0
+            for e in entries:
+                if "directory" in e:
+                    full = e["directory"]
+                    name = full.rsplit("/", 1)[-1]
+                    folders.append({"name": name, "path": full})
+                elif "file" in e:
+                    file_count += 1
+        finally:
+            client.disconnect()
+        folders.sort(key=lambda f: f["name"].lower())
+        return {"path": path, "folders": folders, "file_count": file_count}
+
+    async def play_folder(
+        self, folder: str, replace: bool = True, start: bool = True
+    ) -> dict:
+        """Queue every track under ``folder`` (relative to music_directory) and
+        play. Alexa-ready: a later skill maps 'play <folder>' to this call."""
+        folder = folder.strip().strip("/")
+        if not folder:
+            raise ValueError("Empty folder")
+        client = await self._mpd()
+        try:
+            # Validate the folder exists (raises if not), then queue it.
+            await client.lsinfo(folder)
+            if replace:
+                await client.clear()
+            await client.add(folder)
+            status = await client.status()
+            added = int(status.get("playlistlength", 0))
+            if start and added:
+                await client.play()
+        finally:
+            client.disconnect()
+        return {"folder": folder, "queued": added, "playing": start}
+
     async def transport(self, action: str) -> None:
         """Transport controls apply to the local library (MPD)."""
         if action not in TRANSPORT:

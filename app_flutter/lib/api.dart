@@ -60,6 +60,23 @@ class Api {
     if (r.statusCode >= 400) throw Exception('apply scene ${r.statusCode}');
   }
 
+  /// List subfolders under [path] (relative to the music library root).
+  Future<Map<String, dynamic>> listFolders([String path = '']) async {
+    final r = await http.get(_u('/api/music/folders?path=${Uri.encodeQueryComponent(path)}'))
+        .timeout(const Duration(seconds: 6));
+    if (r.statusCode >= 400) throw Exception('folders ${r.statusCode}: ${r.body}');
+    return jsonDecode(r.body) as Map<String, dynamic>;
+  }
+
+  /// Queue and play everything under [folder]; clears the queue by default.
+  Future<Map<String, dynamic>> playFolder(String folder, {bool replace = true}) async {
+    final r = await http.post(_u('/api/music/play-folder'),
+        headers: {'content-type': 'application/json'},
+        body: jsonEncode({'folder': folder, 'replace': replace}));
+    if (r.statusCode >= 400) throw Exception('play-folder ${r.statusCode}: ${r.body}');
+    return jsonDecode(r.body) as Map<String, dynamic>;
+  }
+
   Future<NowPlaying> getNowPlaying() async {
     final r = await http.get(_u('/api/music/now-playing'))
         .timeout(const Duration(seconds: 4));
