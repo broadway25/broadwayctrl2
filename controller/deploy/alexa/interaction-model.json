@@ -61,12 +61,8 @@
         {
           "name": "LYNC6_FOLDERS",
           "values": [
-            { "name": { "value": "Jazz" } },
-            { "name": { "value": "Rock" } },
-            { "name": { "value": "Classical" } },
-            { "name": { "value": "Kids" } },
-            { "name": { "value": "Party" } },
-            { "name": { "value": "Dinner" } }
+            { "name": { "value": "Devotional" } },
+            { "name": { "value": "Tamil" } }
           ]
         }
       ]
