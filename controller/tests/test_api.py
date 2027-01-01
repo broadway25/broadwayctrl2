@@ -131,3 +131,9 @@ def test_volume_zero_is_valid_protocol_level():
     assert protocol.VOLUME_NOS["0"] == 0xC4
     frames = protocol.build_frames("volume", "1", protocol.CommandData(volume="0"))
     assert frames  # builds without raising
+
+
+async def test_voice_on_responds_immediately(client):
+    r = await client.post("/api/voice/on")
+    assert r.status_code == 200
+    assert r.json()["action"] == "on"

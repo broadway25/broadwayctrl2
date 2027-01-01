@@ -21,3 +21,4 @@ app_flutter/build/
 app_flutter/ios/
 app_flutter/pubspec.lock
 .mcp.json
+controller/deploy/smarthome/fauxmo-config.json

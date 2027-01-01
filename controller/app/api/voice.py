@@ -86,6 +86,28 @@ async def play(
     return {"status": "ok", "action": "play", "folder": folder}
 
 
+@router.post("/on")
+async def on(
+    ctx: AppContext = Depends(get_ctx),
+    x_voice_token: str | None = Header(default=None),
+) -> dict:
+    """Power the amp on (restoring each zone's saved power/volume) without starting
+    playback. Used by the smart-home 'Amp' device. Runs in the background."""
+    _auth(ctx, x_voice_token)
+
+    async def _do() -> None:
+        try:
+            if ctx.guard._kasa.configured:
+                st = await ctx.guard.status()
+                if st.on is False:
+                    await ctx.guard.set(True)  # restore hook replays zones
+        except Exception as exc:  # noqa: BLE001
+            log.warning("voice on failed: %s", exc)
+
+    _spawn(_do())
+    return {"status": "ok", "action": "on"}
+
+
 @router.post("/pause")
 async def pause(
     ctx: AppContext = Depends(get_ctx),
