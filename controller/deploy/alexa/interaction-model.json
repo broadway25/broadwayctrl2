@@ -11,7 +11,7 @@
         { "name": "AMAZON.FallbackIntent", "samples": [] },
         {
           "name": "PlayFolderIntent",
-          "slots": [{ "name": "folder", "type": "LYNC6_FOLDERS" }],
+          "slots": [{ "name": "folder", "type": "MusicFolders" }],
           "samples": [
             "play {folder}",
             "play {folder} music",
@@ -59,7 +59,7 @@
       ],
       "types": [
         {
-          "name": "LYNC6_FOLDERS",
+          "name": "MusicFolders",
           "values": [
             { "name": { "value": "Devotional" } },
             { "name": { "value": "Tamil" } }
