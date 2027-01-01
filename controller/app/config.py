@@ -110,6 +110,16 @@ class Settings(BaseSettings):
     voice_off_delay_seconds: int = 60
     # How many points "volume up/down" moves each active zone.
     voice_volume_step: int = 1
+    # Folders exposed as name-free Alexa Smart Home devices ("Alexa, turn on X").
+    # The Smart Home Lambda reads GET /api/voice/folders at discovery time and
+    # registers one switch per name here. Keep this to a practical ~10-15; each
+    # entry must match a real music subfolder name. Override via
+    # LYNC6_VOICE_FOLDERS (JSON list) or .env.
+    voice_folders: list[str] = Field(
+        default_factory=lambda: ["Devotional", "Tamil"]
+    )
+    # Friendly name of the amp on/off Smart Home device ("Alexa, turn on <this>").
+    voice_amp_device_name: str = "Amp"
 
     # Display names (JSON string overrides accepted via env).
     zone_names: dict[str, str] = Field(default_factory=lambda: dict(DEFAULT_ZONE_NAMES))

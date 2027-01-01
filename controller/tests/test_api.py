@@ -137,3 +137,11 @@ async def test_voice_on_responds_immediately(client):
     r = await client.post("/api/voice/on")
     assert r.status_code == 200
     assert r.json()["action"] == "on"
+
+
+async def test_voice_folders_lists_curated_devices(client):
+    r = await client.get("/api/voice/folders")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["folders"] == ["Devotional", "Tamil"]  # config default
+    assert body["amp_device_name"] == "Amp"

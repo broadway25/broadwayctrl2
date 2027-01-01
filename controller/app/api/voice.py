@@ -56,6 +56,22 @@ class VolumeBody(BaseModel):
 # --------------------------------------------------------------------------- #
 
 
+@router.get("/folders")
+async def folders(
+    ctx: AppContext = Depends(get_ctx),
+    x_voice_token: str | None = Header(default=None),
+) -> dict:
+    """List the folders exposed as name-free Alexa Smart Home devices, plus the
+    amp device name. The Smart Home Lambda calls this at discovery time and
+    registers one switch per folder (and one for the amp). Curated via
+    ``voice_folders`` in config -- not every folder on disk."""
+    _auth(ctx, x_voice_token)
+    return {
+        "folders": list(ctx.settings.voice_folders),
+        "amp_device_name": ctx.settings.voice_amp_device_name,
+    }
+
+
 @router.post("/play")
 async def play(
     body: PlayBody | None = None,

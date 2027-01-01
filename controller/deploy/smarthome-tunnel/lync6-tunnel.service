@@ -1,0 +1,16 @@
+[Unit]
+Description=Lync6 Cloudflare Tunnel (public HTTPS for the Alexa Smart Home Lambda)
+After=network-online.target lync6-controller.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+# cloudflared reads ~/.cloudflared/config.yml + <tunnel-uuid>.json (written by setup.sh).
+Environment=HOME=/home/pi
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel run lync6
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
