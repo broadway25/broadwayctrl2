@@ -99,6 +99,20 @@ async def pause(
     return {"status": "ok", "action": "pause"}
 
 
+@router.post("/resume")
+async def resume(
+    ctx: AppContext = Depends(get_ctx),
+    x_voice_token: str | None = Header(default=None),
+) -> dict:
+    """Continue playback from where it was paused (does not restart the folder)."""
+    _auth(ctx, x_voice_token)
+    try:
+        await ctx.music.transport("resume")
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(502, f"Resume failed: {exc}")
+    return {"status": "ok", "action": "resume"}
+
+
 @router.post("/volume")
 async def volume(
     body: VolumeBody,

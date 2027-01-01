@@ -9,6 +9,7 @@ just forwards.
 |---|---|
 | "play **Jazz**" | Powers the amp on if off (**restoring each zone's saved power/volume**), then plays the `Jazz` folder |
 | "pause" / "stop" | Pauses playback |
+| "resume" / "continue" | Continues from where you paused (does **not** restart the folder) |
 | "volume up" / "louder" (opt. "by 3") | Nudges **every active zone** up 1 (or N) points |
 | "volume down" / "quieter" | Nudges every active zone down |
 | "turn off" / "shut down" | Drops **every** zone to volume 0, waits `voice_off_delay_seconds` (default 60s), then cuts Kasa mains |
@@ -20,6 +21,7 @@ invocation name; for shorter phrases, create Alexa **Routines** that trigger the
 ## The endpoints it calls (controller side, already built)
 - `POST /api/voice/play   {folder}`
 - `POST /api/voice/pause`
+- `POST /api/voice/resume`
 - `POST /api/voice/volume {direction:"up"|"down", step?}`
 - `POST /api/voice/off`
 

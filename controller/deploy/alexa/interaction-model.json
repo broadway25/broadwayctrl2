@@ -7,6 +7,7 @@
         { "name": "AMAZON.CancelIntent", "samples": [] },
         { "name": "AMAZON.StopIntent", "samples": [] },
         { "name": "AMAZON.PauseIntent", "samples": [] },
+        { "name": "AMAZON.ResumeIntent", "samples": ["continue", "keep playing"] },
         { "name": "AMAZON.FallbackIntent", "samples": [] },
         {
           "name": "PlayFolderIntent",

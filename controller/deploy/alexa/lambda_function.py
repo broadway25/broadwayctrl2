@@ -73,6 +73,10 @@ def handler(event, context):
             _call("/api/voice/pause")
             return _speak("Paused.")
 
+        if name == "AMAZON.ResumeIntent":
+            _call("/api/voice/resume")
+            return _speak("Resuming.")
+
         if name == "VolumeUpIntent":
             amt = _amount(slots)
             body = {"direction": "up"}

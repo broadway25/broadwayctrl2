@@ -20,7 +20,7 @@ from ..state.models import NowPlaying
 
 log = logging.getLogger("lync6.music")
 
-TRANSPORT = {"play", "pause", "stop", "next", "previous", "repeat"}
+TRANSPORT = {"play", "pause", "resume", "stop", "next", "previous", "repeat"}
 
 
 class MusicManager:
@@ -107,9 +107,11 @@ class MusicManager:
             client = await self._mpd()
             try:
                 if action == "play":
-                    await client.play()
+                    await client.play()  # resumes a paused track (no restart)
                 elif action == "pause":
                     await client.pause(1)
+                elif action == "resume":
+                    await client.pause(0)  # explicit unpause -> continue
                 elif action == "stop":
                     await client.stop()
                 elif action == "next":
