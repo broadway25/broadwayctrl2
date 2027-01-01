@@ -58,16 +58,22 @@ class VolumeBody(BaseModel):
 
 @router.post("/play")
 async def play(
-    body: PlayBody,
+    body: PlayBody | None = None,
+    folder: str | None = None,
     ctx: AppContext = Depends(get_ctx),
     x_voice_token: str | None = Header(default=None),
 ) -> dict:
     """Power the amp on (restoring each zone's saved power/volume) if it's off,
-    then queue+play the named folder. Runs in the background."""
+    then queue+play the named folder. Runs in the background.
+
+    The folder may come from a JSON body (``{"folder": "..."}``, used by the Alexa
+    Lambda) or a ``?folder=`` query param (used by the local smart-home emulator,
+    which avoids sending a request body)."""
     _auth(ctx, x_voice_token)
-    folder = body.folder.strip()
-    if not folder:
+    name = ((body.folder if body else None) or folder or "").strip()
+    if not name:
         raise HTTPException(400, "Empty folder")
+    folder = name
 
     async def _do() -> None:
         try:

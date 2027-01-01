@@ -1,14 +1,13 @@
 {
   "FAUXMO": { "ip_address": "auto" },
   "PLUGINS": {
-    "RESTAPIPlugin": {
+    "SimpleHTTPPlugin": {
       "DEVICES": [
         {
           "name": "Devotional",
           "port": 12340,
           "method": "POST",
-          "on_cmd": "http://127.0.0.1:8000/api/voice/play",
-          "on_json": { "folder": "Devotional" },
+          "on_cmd": "http://127.0.0.1:8000/api/voice/play?folder=Devotional",
           "off_cmd": "http://127.0.0.1:8000/api/voice/pause",
           "headers": { "X-Voice-Token": "__VOICE_TOKEN__" }
         },
@@ -16,8 +15,7 @@
           "name": "Tamil",
           "port": 12341,
           "method": "POST",
-          "on_cmd": "http://127.0.0.1:8000/api/voice/play",
-          "on_json": { "folder": "Tamil" },
+          "on_cmd": "http://127.0.0.1:8000/api/voice/play?folder=Tamil",
           "off_cmd": "http://127.0.0.1:8000/api/voice/pause",
           "headers": { "X-Voice-Token": "__VOICE_TOKEN__" }
         },
