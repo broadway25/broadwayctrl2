@@ -48,7 +48,13 @@ AMP_ENDPOINT_ID = "lync6-amp"
 # --------------------------------------------------------------------------- #
 
 def _headers():
-    h = {"Content-Type": "application/json"}
+    # A real User-Agent + Accept so Cloudflare's Browser Integrity Check / Bot
+    # Fight Mode doesn't 403 the request before it reaches the controller.
+    h = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "Lync6-Alexa/1.0",
+    }
     if TOKEN:
         h["X-Voice-Token"] = TOKEN
     return h
@@ -136,7 +142,8 @@ def _discover_response():
     endpoints = []
     try:
         data = _get("/api/voice/folders")
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
+        print("discovery: /api/voice/folders failed: %r (API_BASE=%r)" % (exc, API_BASE))
         data = {"folders": [], "amp_device_name": "Amp"}
 
     for folder in data.get("folders", []):
