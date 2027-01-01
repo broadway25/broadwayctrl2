@@ -1,7 +1,7 @@
 {
   "interactionModel": {
     "languageModel": {
-      "invocationName": "music system",
+      "invocationName": "audio",
       "intents": [
         { "name": "AMAZON.HelpIntent", "samples": [] },
         { "name": "AMAZON.CancelIntent", "samples": [] },
