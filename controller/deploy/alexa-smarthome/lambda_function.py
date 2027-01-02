@@ -134,6 +134,18 @@ def _switch_endpoint(endpoint_id, friendly_name, cookie):
                     "retrievable": False,
                 },
             },
+            {
+                # Lets Alexa see the device as online (otherwise it shows the
+                # "offline" triangle). We answer ReportState with connectivity OK.
+                "type": "AlexaInterface",
+                "interface": "Alexa.EndpointHealth",
+                "version": "3",
+                "properties": {
+                    "supported": [{"name": "connectivity"}],
+                    "proactivelyReported": False,
+                    "retrievable": True,
+                },
+            },
         ],
     }
 
@@ -163,8 +175,21 @@ def _discover_response():
     }
 
 
+def _now():
+    return time.strftime("%Y-%m-%dT%H:%M:%S.00Z", time.gmtime())
+
+
+def _health_prop():
+    return {
+        "namespace": "Alexa.EndpointHealth",
+        "name": "connectivity",
+        "value": {"value": "OK"},
+        "timeOfSample": _now(),
+        "uncertaintyInMilliseconds": 0,
+    }
+
+
 def _power_response(endpoint_id, correlation_token, state):
-    now = time.strftime("%Y-%m-%dT%H:%M:%S.00Z", time.gmtime())
     return {
         "event": {
             "header": _header("Alexa", "Response", correlation_token),
@@ -177,11 +202,25 @@ def _power_response(endpoint_id, correlation_token, state):
                     "namespace": "Alexa.PowerController",
                     "name": "powerState",
                     "value": state,
-                    "timeOfSample": now,
+                    "timeOfSample": _now(),
                     "uncertaintyInMilliseconds": 500,
-                }
+                },
+                _health_prop(),
             ]
         },
+    }
+
+
+def _state_report(endpoint_id, correlation_token):
+    # Answers Alexa.ReportState (sent because EndpointHealth is retrievable) so
+    # the device shows as online rather than offline.
+    return {
+        "event": {
+            "header": _header("Alexa", "StateReport", correlation_token),
+            "endpoint": {"endpointId": endpoint_id},
+            "payload": {},
+        },
+        "context": {"properties": [_health_prop()]},
     }
 
 
@@ -249,13 +288,12 @@ def handler(event, context):
 
         return _power_response(endpoint_id, correlation_token, "ON" if turn_on else "OFF")
 
-    # ReportState (only sent if retrievable:true, which we don't set) -- be safe.
+    # ReportState -> StateReport (Alexa uses this to mark the device online).
     if namespace == "Alexa" and name == "ReportState":
         endpoint = directive.get("endpoint", {})
-        return _power_response(
+        return _state_report(
             endpoint.get("endpointId", ""),
             header.get("correlationToken"),
-            "ON",
         )
 
     return _error_response(
