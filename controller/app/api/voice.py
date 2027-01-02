@@ -45,7 +45,9 @@ def _auth(ctx: AppContext, token: str | None) -> None:
 
 
 class PlayBody(BaseModel):
-    folder: str
+    # Optional so an empty/absent JSON body doesn't 422 when the folder is
+    # supplied via the ?folder= query param instead.
+    folder: str | None = None
 
 
 class VolumeBody(BaseModel):

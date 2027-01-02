@@ -32,7 +32,6 @@ import base64
 import json
 import os
 import time
-import urllib.parse
 import urllib.request
 import uuid
 
@@ -243,6 +242,8 @@ def handler(event, context):
     header = directive.get("header", {})
     namespace = header.get("namespace")
     name = header.get("name")
+    _ep = directive.get("endpoint", {}).get("endpointId", "")
+    print("directive: %s/%s endpoint=%r" % (namespace, name, _ep))
 
     # Discovery
     if namespace == "Alexa.Discovery" and name == "Discover":
@@ -276,8 +277,10 @@ def handler(event, context):
                         "NO_SUCH_ENDPOINT", "Unknown folder",
                     )
                 if turn_on:
-                    q = urllib.parse.urlencode({"folder": folder})
-                    _post("/api/voice/play?" + q)
+                    # Folder in the JSON body (matches the PlayBody model);
+                    # sending it only as a query param with an empty {} body
+                    # makes FastAPI 422 on the missing body field.
+                    _post("/api/voice/play", {"folder": folder})
                 else:
                     _post("/api/voice/pause")
         except Exception as exc:  # noqa: BLE001
