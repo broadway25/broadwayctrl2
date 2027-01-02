@@ -99,7 +99,10 @@ the OAuth provider so you don't have to run your own OAuth server.
    - **Authorization URI:** `https://www.amazon.com/ap/oa`
    - **Access Token URI:** `https://api.amazon.com/auth/o2/token`
    - **Client ID / Client Secret:** from the LWA profile (Part B3).
-   - **Scope:** add `profile`.
+   - **Authentication Scheme:** HTTP Basic (Recommended).
+   - **Scope:** add **`profile:user_id`** (type it, don't paste). Note: plain
+     `profile` is often rejected by LWA at link time with
+     `errorMsg=lwa-invalid-parameter-bad-scope` (400) — `profile:user_id` works.
    - Save. Alexa now shows **Redirect URLs** (3 of them). Copy all three.
    - Back in the **LWA Security Profile → Web Settings → Allowed Return URLs**,
      paste all three redirect URLs. Save.
@@ -193,6 +196,12 @@ No Lambda change is ever needed — it reads `/api/voice/folders` live at discov
 - **Device found but "doesn't respond"** → Lambda reached Alexa but couldn't reach
   the Pi. Check `lync6-tunnel.service` is active, and the A3 curl works.
 - **401 from the controller** → `LYNC6_VOICE_TOKEN` (Lambda) ≠ `LYNC6_VOICE_API_TOKEN` (Pi `.env`).
+- **403 from Cloudflare (not the controller)** → Browser Integrity Check / Bot Fight
+  Mode blocking the Lambda's client. The Lambda already sends a real `User-Agent`;
+  if it recurs, relax those under Cloudflare → Security for `lync6.kongu.org`.
+- **Account linking fails with `lwa-invalid-parameter-bad-scope` (400)** → the
+  Account Linking **Scope** is wrong. Use **`profile:user_id`** (typed, not pasted);
+  plain `profile` is frequently rejected.
 - **Tunnel down** → `sudo systemctl status lync6-tunnel` ; `journalctl -u lync6-tunnel -f`.
 
 ## Security notes
