@@ -40,6 +40,8 @@ TOKEN = os.environ.get("LYNC6_VOICE_TOKEN", "")
 
 FOLDER_PREFIX = "lync6-folder:"
 AMP_ENDPOINT_ID = "lync6-amp"
+MUSIC_ENDPOINT_ID = "lync6-music"  # on=resume, off=pause (no folder name needed)
+MUSIC_DEVICE_NAME = "Music"
 
 
 # --------------------------------------------------------------------------- #
@@ -165,6 +167,8 @@ def _discover_response():
         )
     amp_name = data.get("amp_device_name") or "Amp"
     endpoints.append(_switch_endpoint(AMP_ENDPOINT_ID, amp_name, {}))
+    # Generic pause/resume without naming a folder: off=pause, on=resume.
+    endpoints.append(_switch_endpoint(MUSIC_ENDPOINT_ID, MUSIC_DEVICE_NAME, {}))
 
     return {
         "event": {
@@ -269,6 +273,8 @@ def handler(event, context):
         try:
             if endpoint_id == AMP_ENDPOINT_ID:
                 _post("/api/voice/on" if turn_on else "/api/voice/off")
+            elif endpoint_id == MUSIC_ENDPOINT_ID:
+                _post("/api/voice/resume" if turn_on else "/api/voice/pause")
             else:
                 folder = _folder_from_endpoint(endpoint_id, cookie)
                 if not folder:
